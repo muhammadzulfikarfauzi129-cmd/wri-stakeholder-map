@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WRI Indonesia — LDV Stakeholder Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ─── CONFIG BANNER ─────────────────────────────────────────── */
+#cfg-banner{position:fixed;inset:0;background:rgba(10,20,40,0.92);z-index:9999;display:flex;align-items:center;justify-content:center;}
+#cfg-box{background:#fff;border-radius:14px;padding:32px 36px;width:480px;max-width:95vw;box-shadow:0 16px 48px rgba(0,0,0,0.3);}
+#cfg-box h2{font-size:16px;font-weight:700;color:#1B2A4A;margin-bottom:6px;}
+#cfg-box p{font-size:12px;color:#6B7280;margin-bottom:20px;line-height:1.6;}
+#cfg-box label{display:block;font-size:10px;font-weight:700;color:#6B7280;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;margin-top:12px;}
+#cfg-box input{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:12px;font-family:Arial,sans-serif;color:#1B2A4A;outline:none;box-sizing:border-box;}
+#cfg-box input:focus{border-color:#E8630A;}
+#cfg-box .cfg-note{font-size:10px;color:#9ca3af;margin-top:16px;line-height:1.6;background:#F9FAFB;padding:10px 12px;border-radius:6px;}
+#cfg-box .cfg-note a{color:#E8630A;}
+#cfg-btn{margin-top:18px;width:100%;padding:10px;background:#E8630A;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:Arial,sans-serif;}
+#cfg-btn:hover{background:#cf580a;}
+
+/* ─── MAIN APP ───────────────────────────────────────────────── */
+:root{--navy:#1B2A4A;--navy2:#243656;--navy3:#2E4470;--orange:#E8630A;--off:#F5F7FA;--light:#EEF2F8;--gray:#6B7280;--dgray:#2D3748;--red:#C0392B;--border:rgba(27,42,74,0.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--off);color:var(--dgray);font-size:14px;height:100vh;overflow:hidden}
+.header{background:var(--navy);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;z-index:100}
+.header-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.wri-badge{background:var(--orange);color:#fff;font-size:9px;font-weight:600;letter-spacing:1.5px;padding:3px 9px;border-radius:4px;flex-shrink:0}
+.header-title{color:#fff;font-size:14px;font-weight:500;outline:none;border-bottom:1px solid transparent;transition:border-color 0.15s}
+.header-title:hover{border-bottom-color:rgba(255,255,255,0.3)}
+.header-title:focus{border-bottom-color:var(--orange)}
+.header-sub{color:rgba(255,255,255,0.4);font-size:10px;margin-top:1px}
+.header-right{display:flex;gap:6px;flex-shrink:0;align-items:center}
+.btn{padding:6px 14px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:none;font-family:Arial,sans-serif;transition:all 0.15s}
+.btn-ghost{background:rgba(255,255,255,0.08);color:#fff;border:0.5px solid rgba(255,255,255,0.15)}
+.btn-ghost:hover{background:rgba(255,255,255,0.15)}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{background:#cf580a}
+.btn-sm-navy{background:var(--navy2);color:#fff;border:0.5px solid rgba(255,255,255,0.12)}
+.btn-sm-navy:hover{background:var(--navy3)}
+.sync-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-right:2px}
+.sync-dot.ok{background:#34d399}
+.sync-dot.saving{background:#fbbf24;animation:pulse 0.8s infinite}
+.sync-dot.err{background:#f87171}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.sync-label{color:rgba(255,255,255,0.7);font-size:10px;font-weight:500}
+
+.main{display:grid;grid-template-columns:1fr 400px;height:calc(100vh - 52px);overflow:hidden}
+.chart-panel{padding:14px 18px;display:flex;flex-direction:column;gap:8px;overflow:hidden;min-width:0}
+.panel-bar{display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:11px;font-weight:600;color:var(--navy);letter-spacing:1px;text-transform:uppercase}
+.filter-row{display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+.fb{padding:4px 12px;border-radius:20px;font-size:10px;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:all 0.15s;font-family:Arial,sans-serif;background:transparent}
+.fb.on{border-color:currentColor}
+.chart-box{flex:1;background:#fff;border-radius:10px;border:0.5px solid var(--border);padding:14px 14px 10px;position:relative;min-height:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--gray);cursor:pointer;padding:2px 0}
+.leg:hover{color:var(--navy)}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.table-panel{background:#fff;border-left:0.5px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.tpanel-head{padding:14px 16px 10px;border-bottom:0.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+.tpanel-title{font-size:12px;font-weight:600;color:var(--navy);display:flex;align-items:center;gap:8px}
+.cnt{background:var(--light);color:var(--navy2);font-size:10px;font-weight:500;padding:1px 7px;border-radius:10px}
+.search-bar{padding:8px 14px;border-bottom:0.5px solid var(--border);flex-shrink:0}
+.search-bar input{width:100%;padding:6px 10px;border:0.5px solid var(--border);border-radius:6px;font-size:11px;font-family:Arial,sans-serif;color:var(--dgray);outline:none;background:var(--off)}
+.search-bar input:focus{border-color:var(--orange);background:#fff}
+.sh-list{flex:1;overflow-y:auto;padding:6px 0}
+.sh-list::-webkit-scrollbar{width:3px}
+.sh-list::-webkit-scrollbar-thumb{background:rgba(27,42,74,0.12);border-radius:2px}
+.sh-card{margin:3px 10px;border:0.5px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color 0.15s}
+.sh-card:hover{border-color:rgba(27,42,74,0.22)}
+.sh-card.hl{border-color:var(--orange);box-shadow:0 0 0 2px rgba(232,99,10,0.1)}
+.sh-head{display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;user-select:none;background:var(--off)}
+.sh-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sh-nm{font-size:11px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--navy)}
+.sh-scores{display:flex;gap:4px;flex-shrink:0}
+.sc{font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;color:#fff;font-family:'Courier New',monospace}
+.qc{font-size:8px;font-weight:500;padding:1px 6px;border-radius:10px;color:#fff;flex-shrink:0;white-space:nowrap}
+.chev{font-size:9px;color:var(--gray);transition:transform 0.2s;flex-shrink:0}
+.chev.op{transform:rotate(180deg)}
+.sh-body{display:none;padding:10px;border-top:0.5px solid var(--border);background:#fff}
+.sh-body.op{display:block}
+.fl{margin-bottom:8px}
+.fl:last-child{margin-bottom:0}
+.fl-lbl{font-size:9px;font-weight:600;color:var(--gray);letter-spacing:0.5px;margin-bottom:3px;text-transform:uppercase}
+.fl input[type=text],.fl select,.fl textarea{width:100%;padding:5px 8px;border:0.5px solid var(--border);border-radius:5px;font-size:11px;font-family:Arial,sans-serif;color:var(--dgray);outline:none;background:var(--off)}
+.fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--orange);background:#fff}
+.fl textarea{resize:vertical;min-height:48px;line-height:1.45}
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sf{display:flex;align-items:center;gap:6px}
+.sf span.lbl{font-size:10px;font-weight:700;width:16px;flex-shrink:0}
+.sf input[type=range]{flex:1}
+.sf .sv{font-size:11px;font-weight:700;width:24px;text-align:center;font-family:'Courier New',monospace}
+.card-acts{display:flex;gap:5px;justify-content:flex-end;margin-top:8px;padding-top:8px;border-top:0.5px solid var(--border)}
+.btn-del{padding:4px 10px;font-size:10px;background:#FEF2F2;color:var(--red);border:0.5px solid #FECACA;border-radius:5px;cursor:pointer;font-family:Arial,sans-serif;font-weight:500}
+.btn-del:hover{background:#fee2e2}
+.btn-dup{padding:4px 10px;font-size:10px;background:var(--light);color:var(--navy2);border:0.5px solid var(--border);border-radius:5px;cursor:pointer;font-family:Arial,sans-serif;font-weight:500}
+.btn-dup:hover{background:#dce6f2}
+.overlay{display:none;position:fixed;inset:0;background:rgba(27,42,74,0.5);z-index:200;align-items:center;justify-content:center}
+.overlay.op{display:flex}
+.modal{background:#fff;border-radius:12px;width:500px;max-width:95vw;max-height:88vh;overflow-y:auto;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,0.18)}
+.modal-title{font-size:15px;font-weight:600;color:var(--navy);margin-bottom:18px}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mg .full{grid-column:1/-1}
+.ml{font-size:9px;font-weight:600;color:var(--gray);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;display:block}
+.modal input,.modal select,.modal textarea{width:100%;padding:7px 10px;border:0.5px solid var(--border);border-radius:6px;font-size:12px;font-family:Arial,sans-serif;color:var(--dgray);outline:none;background:var(--off)}
+.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--orange);background:#fff}
+.modal textarea{resize:vertical;min-height:60px;line-height:1.45}
+.msr{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.msr label{font-size:11px;font-weight:600;width:70px}
+.msr input[type=range]{flex:1}
+.msr .msv{font-size:13px;font-weight:700;width:24px;font-family:'Courier New',monospace}
+.qprev{font-size:11px;font-weight:600;padding:6px 12px;border-radius:6px;color:#fff;transition:background 0.2s;margin-top:4px;display:inline-block}
+.macts{display:flex;gap:6px;justify-content:flex-end;margin-top:16px}
+.btn-cancel{padding:7px 16px;border-radius:6px;font-size:12px;background:var(--off);color:var(--gray);border:0.5px solid var(--border);cursor:pointer;font-family:Arial,sans-serif;font-weight:500}
+.btn-cancel:hover{background:var(--light)}
+.btn-add-ok{padding:7px 16px;border-radius:6px;font-size:12px;background:var(--orange);color:#fff;border:none;cursor:pointer;font-family:Arial,sans-serif;font-weight:500}
+.btn-add-ok:hover{background:#cf580a}
+.tt{position:fixed;background:#fff;border:0.5px solid rgba(27,42,74,0.2);border-radius:10px;padding:11px 13px;font-size:11px;max-width:260px;pointer-events:none;z-index:9999;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.1)}
+.tt-name{font-size:12px;font-weight:600;color:var(--navy);margin-bottom:5px}
+.tt-badges{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.tt-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff}
+.tt-note{font-size:10px;color:var(--gray);line-height:1.5;margin-bottom:4px}
+textarea.export-box{width:100%;height:180px;font-size:10px;font-family:'Courier New',monospace;padding:8px;border:0.5px solid var(--border);border-radius:6px;background:var(--off);resize:none;color:var(--dgray)}
+</style>
+</head>
+<body>
+
+<!-- ── CONFIG BANNER (shown on first load) ── -->
+<div id="cfg-banner">
+  <div id="cfg-box">
+    <h2>🔗 Setup Realtime Sync</h2>
+    <p>Tool ini butuh jsonbin.io untuk sync data antar semua user. Setup sekali, semua orang yang buka link ini langsung terhubung ke data yang sama.</p>
+    <label>BIN ID <span style="font-weight:400;text-transform:none">(dari jsonbin.io)</span></label>
+    <input id="cfg-bin" type="text" placeholder="contoh: 64f3a1b2e41b4d3f2a1b2c3d">
+    <label>MASTER API KEY</label>
+    <input id="cfg-key" type="password" placeholder="$2a$10$...">
+    <div class="cfg-note">
+      <b>Cara dapat BIN ID & API KEY:</b><br>
+      1. Buka <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> → Sign Up gratis<br>
+      2. Klik <b>+ New Bin</b> → isi <code>{}</code> → Save → copy <b>BIN ID</b> dari URL<br>
+      3. Klik avatar → <b>API Keys</b> → copy <b>Master Key</b><br><br>
+      Credentials ini disimpan di browser lo aja (localStorage). Semua tim pakai BIN ID yang sama.
+    </div>
+    <button class="cfg-btn" id="cfg-btn" onclick="submitConfig()">Mulai →</button>
+  </div>
+</div>
+
+<!-- ── HEADER ── -->
+<div class="header">
+  <div class="header-left">
+    <div class="wri-badge">WRI INDONESIA</div>
+    <div>
+      <div class="header-title" id="hdr-title" contenteditable="true" spellcheck="false">LDV Stakeholder Mapping Tool — Supply Side Regulation</div>
+      <div class="header-sub">Influence x Support Matrix · Edit scores, add/delete stakeholders · Realtime sync</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="sync-dot" id="syncDot"></div>
+    <span class="sync-label" id="syncLabel">Connecting...</span>
+    <button class="btn btn-ghost" onclick="openExport()">Export JSON</button>
+    <button class="btn btn-ghost" onclick="doImport()">Import JSON</button>
+    <button class="btn btn-orange" onclick="openAdd()">+ Add Stakeholder</button>
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <div class="chart-panel">
+    <div class="panel-bar">
+      <span class="panel-title">Influence x Support Matrix</span>
+    </div>
+    <div class="filter-row" id="filtersEl"></div>
+    <div class="chart-box">
+      <canvas id="myChart"></canvas>
+    </div>
+    <div class="legend" id="legendEl"></div>
+  </div>
+  <div class="table-panel">
+    <div class="tpanel-head">
+      <div class="tpanel-title">Stakeholders <span class="cnt" id="cntEl">0</span></div>
+      <button class="btn btn-sm-navy" onclick="openAdd()">+ Add</button>
+    </div>
+    <div class="search-bar">
+      <input id="searchEl" type="text" placeholder="Search by name, category, rationale..." oninput="render()">
+    </div>
+    <div class="sh-list" id="listEl"></div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tt" id="ttEl"></div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitleEl">Add Stakeholder</div>
+    <div class="mg">
+      <div class="full"><label class="ml">Name *</label><input id="m-name" type="text" placeholder="e.g. Kemenperin"></div>
+      <div>
+        <label class="ml">Category *</label>
+        <select id="m-cat">
+          <option value="Government">Government</option>
+          <option value="OEM — ICE">OEM — ICE Incumbent</option>
+          <option value="OEM — EV">OEM — EV Brand</option>
+          <option value="Industry">Industry Association</option>
+          <option value="Finance">Finance &amp; SOEs</option>
+          <option value="Civil Society">Civil Society &amp; Research</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <div><label class="ml">Quadrant (auto)</label><div class="qprev" id="qprev">Engage Closely</div></div>
+      </div>
+      <div class="full">
+        <label class="ml">Influence on SSR /5 &nbsp;<small style="font-weight:400;text-transform:none">(1=No role → 5=Can block or mandate SSR)</small></label>
+        <div class="msr"><label>Influence</label><input type="range" id="m-inf" min="1" max="5" step="0.5" value="3" oninput="prevModal()"><span class="msv" id="m-inf-v">3</span></div>
+      </div>
+      <div class="full">
+        <label class="ml">Support for SSR /5 &nbsp;<small style="font-weight:400;text-transform:none">(1=Opposes → 5=Active champion)</small></label>
+        <div class="msr"><label>Support</label><input type="range" id="m-sup" min="1" max="5" step="0.5" value="3" oninput="prevModal()"><span class="msv" id="m-sup-v">3</span></div>
+      </div>
+      <div class="full"><label class="ml">Influence Rationale</label><textarea id="m-inote" placeholder="Why do they have this level of influence?"></textarea></div>
+      <div class="full"><label class="ml">Support Rationale</label><textarea id="m-snote" placeholder="What is their stance?"></textarea></div>
+      <div class="full"><label class="ml">Evidence &amp; Sources</label><textarea id="m-ev" placeholder="Key data, reports, sources..."></textarea></div>
+    </div>
+    <div class="macts">
+      <button class="btn-cancel" onclick="closeAdd()">Cancel</button>
+      <button class="btn-add-ok" id="modalOkBtn" onclick="confirmAdd()">Add Stakeholder</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="overlay" id="exportOverlay">
+  <div class="modal" style="width:560px">
+    <div class="modal-title">Export / Import Data</div>
+    <p style="font-size:11px;color:var(--gray);margin-bottom:8px">Copy JSON to backup data. To import, paste JSON and click Import.</p>
+    <textarea class="export-box" id="exportBox"></textarea>
+    <div class="macts">
+      <button class="btn-cancel" onclick="closeExport()">Close</button>
+      <button class="btn-add-ok" onclick="copyJSON()">Copy to clipboard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONSTANTS ─────────────────────────────────────────────────
+const CATS = {
+  "Government":    {c:"#1B2A4A", bg:"#EEF2F8"},
+  "OEM — ICE":     {c:"#C0392B", bg:"#FADBD8"},
+  "OEM — EV":      {c:"#E8630A", bg:"#FEF0E6"},
+  "Industry":      {c:"#5B3FA6", bg:"#EDE8FA"},
+  "Finance":       {c:"#0B6E7C", bg:"#D1F2EB"},
+  "Civil Society": {c:"#1A7A4A", bg:"#D5F5E3"},
+};
+const CATLAB = {"Finance":"Finance & SOEs"};
+const QCOL = {"Engage Closely":"#1A7A4A","Keep Satisfied":"#1B2A4A","Keep Informed":"#9B6E0A","Monitor":"#6B7280"};
+const SCOL = v => v>=5?"#1A6B3A":v>=4?"#2C8A4E":v>=3?"#9B6E0A":v>=2?"#B85A1A":"#C0392B";
+const quad = (inf,sup) => inf>=3&&sup>=3?"Engage Closely":inf>=3&&sup<3?"Keep Satisfied":inf<3&&sup>=3?"Keep Informed":"Monitor";
+const catKey = c => {for(const k of Object.keys(CATS)) if(c===k||c.startsWith(k)) return k; return "Government";};
+const rgba = (h,a) => {const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`rgba(${r},${g},${b},${a})`};
+const fmt = v => v%1===0?String(v):v.toFixed(1);
+
+// ── DEFAULT DATA ──────────────────────────────────────────────
+const DEFAULT_DATA = [
+  {"name":"Kemenperin","cat":"Government","inf":5,"sup":2,"inote":"Sole type approval authority (PP 55/2012). Any SSR mandate must flow through Kemenperin's instruments.","snote":"Focus on TKDN & industrial competitiveness — no formal SSR position as of 2024.","ev":"Permenperin 36/2021; PP 55/2012; WRI Indonesia SSR Feasibility Study 2023"},
+  {"name":"KESDM","cat":"Government","inf":4,"sup":3,"inote":"Sets national fuel standards (Permen ESDM 12/2015) and energy mix policy. Can issue fuel economy standards as part of energy efficiency mandate.","snote":"EV aligns with renewables and oil import reduction (Rp 502T subsidy 2022). SSR not yet formalized.","ev":"Permen ESDM 12/2015; KEN Revision 2023; IEA Indonesia Energy Policy Review 2022"},
+  {"name":"KemenHub","cat":"Government","inf":4,"sup":2,"inote":"Controls vehicle registration (Samsat), road safety, and fleet operational permits. SSR enforcement needs KemenHub coordination.","snote":"SSR outside core mandate. Engaged on operational pilots (EV buses, ODOL) not supply-side mandates.","ev":"PM 133/2015; BPTJ EV Bus Procurement 2023; Samsat/Korlantas registration data 2023"},
+  {"name":"Presidential EV TF","cat":"Government","inf":5,"sup":3,"inote":"Cross-ministry coordinator with presidential authority. Already issued mandatory EV fleet procurement (Perpres 79/2023 — 2.3M govt EVs by 2030).","snote":"Strong mandate for govt fleet. Has not extended SSR to private/commercial vehicles yet.","ev":"Perpres 55/2019; Perpres 79/2023; KemenPAN-RB circular on EV procurement 2023"},
+  {"name":"DPR / Komisi VII","cat":"Government","inf":4,"sup":2,"inote":"Legislative gatekeeper — UU amendment or new PP requires DPR engagement. Komisi VII oversees energy, environment, industry.","snote":"No public SSR stance. Toyota/Astra supply chain employs 150,000+ — strong political sensitivity.","ev":"UU 22/2009 on Road Traffic; DPR Prolegnas 2024; GAIKINDO lobbying estimates"},
+  {"name":"BRIN","cat":"Government","inf":2,"sup":4,"inote":"National research body. Produces technical evidence on EV/SSR but has no regulatory mandate. Advisory influence only.","snote":"Full alignment — EV research program explicitly supports SSR objectives.","ev":"SNI 8927:2020 Li-ion batteries; BRIN EV Adoption Survey 2022; BRIN Annual Report 2023"},
+  {"name":"Toyota / TAM","cat":"OEM — ICE","inf":5,"sup":1,"inote":"55% of LDV market (Toyota+Daihatsu). Direct Kemenperin access. GAIKINDO leadership historically Toyota-affiliated.","snote":"Actively opposes hard mandates. Karawang ICE plant extended to 2030.","ev":"Gaikindo Sales Data 2023: Toyota 325K + Daihatsu 176K units; TMMIN Annual Report 2023"},
+  {"name":"Honda Prospect","cat":"OEM — ICE","inf":4,"sup":2,"inote":"19.9% market share. GAIKINDO board representation. Strong brand loyalty in sedan/MPV segment.","snote":"Mild hybrid (e:HEV) is strategic transition path — resistant to hard BEV mandate timeline.","ev":"Gaikindo Sales 2023: 181K units; HPM Annual Report 2023"},
+  {"name":"Daihatsu / ADM","cat":"OEM — ICE","inf":3,"sup":1,"inote":"Toyota subsidiary dominant in LCGC segment (Ayla, Sigra). Highest domestic volume, most price-sensitive segment.","snote":"Most exposed to SSR: BEV electrification of LCGC would require 40-60% price premium.","ev":"Gaikindo LCGC data 2023: 176K units; BNEF Battery Price Survey 2023"},
+  {"name":"Mitsubishi MMKI","cat":"OEM — ICE","inf":3,"sup":2,"inote":"Major MPV producer (Xpander, Pajero). Cikarang plant. $320M ICE expansion in 2021 = sunk cost creating resistance.","snote":"PHEV intent but ICE revenue dominant. SSR seen as financial risk.","ev":"Gaikindo Sales 2023: 71K units; MMKI Annual Report 2023"},
+  {"name":"Wuling (SAIC-GM)","cat":"OEM — EV","inf":3,"sup":5,"inote":"#1 BEV brand Indonesia. Air ev best-selling BEV 2022-2023. Local manufacturing, 40% TKDN. $700M commitment.","snote":"Actively lobbies FOR SSR — levels playing field vs ICE.","ev":"Gaikindo EV Sales 2023: ~13K units; Wuling Press Release 2023"},
+  {"name":"BYD Indonesia","cat":"OEM — EV","inf":3,"sup":5,"inote":"$1.3B Subang plant (150K units/year, H2 2025). Growing Kemenperin relationship through manufacturing investment.","snote":"Links investment to policy certainty.","ev":"BYD Subang announcement Kompas Sept 2023; BKPM Foreign Investment Data 2023"},
+  {"name":"Hyundai (Ioniq)","cat":"OEM — EV","inf":3,"sup":4,"inote":"Only locally-manufactured BEV (Ioniq 5, Cikarang). $1.55B investment. Has GAIKINDO representation.","snote":"Broadly supports SSR. Requests technology-neutral framing to include PHEV/FCEV.","ev":"Gaikindo Sales 2023: 17K units; HMID Annual Report 2023"},
+  {"name":"SGMW / Chery","cat":"OEM — EV","inf":2,"sup":4,"inote":"Emerging Chinese EV brands with growing lineup. Limited local manufacturing — primarily CBU imports.","snote":"SSR levels playing field vs ICE-dominated market.","ev":"Gaikindo EV Sales 2023; Chery Indonesia launch data Nov 2023"},
+  {"name":"GAIKINDO","cat":"Industry","inf":4,"sup":2,"inote":"Primary automotive lobby. Formal advisory role in Kemenperin working groups. Organizes GIIAS (1.5M visitors 2023).","snote":"2023 position paper opposes hard SSR timeline. ICE brands = ~90% of member sales volume.","ev":"GAIKINDO Position Paper SSR 2023; GAIKINDO Annual Report 2023"},
+  {"name":"APINDO","cat":"Industry","inf":3,"sup":2,"inote":"Broad employer lobby. 7,200+ auto parts suppliers in Indonesia, predominantly ICE-focused.","snote":"SSR viewed as cost/jobs risk. 300-500K supply chain jobs at risk without retraining.","ev":"GIAMM Data 2022; UNDP Indonesia Just Transition in Automotive 2022"},
+  {"name":"PLN","cat":"Finance","inf":4,"sup":4,"inote":"State electricity utility — monopoly over grid and charging infrastructure (SPKLU). EV is core revenue growth strategy.","snote":"CEO: 'PLN justru butuh EV untuk optimalkan kapasitas listrik kami.' 2,200 SPKLU Dec 2023.","ev":"PLN Annual Report 2023; PLN SPKLU Progress Dec 2023"},
+  {"name":"ADB","cat":"Finance","inf":3,"sup":5,"inote":"$2.3B Indonesia portfolio. Technical assistance to Kemenperin & KESDM on EV policy (TARA 3.0 program).","snote":"SSR formally recommended in 2022 policy paper. $500M green transport finance contingent on policy reform.","ev":"ADB EV Policy Paper Indonesia 2022; ADB Country Partnership Strategy Indonesia 2020-2024"},
+  {"name":"World Bank / IFC","cat":"Finance","inf":3,"sup":5,"inote":"World Bank CCDR 2023 explicitly recommends mandatory fuel economy & ZEV standards. IFC finances EV supply chain.","snote":"Development Policy Loan conditions under review for EV policy reform milestones.","ev":"World Bank CCDR Indonesia 2023 p.78; IFC Nickel Battery Investment 2023"},
+  {"name":"Bank Mandiri / BRI","cat":"Finance","inf":3,"sup":3,"inote":"Two largest state banks. Provide vehicle financing for ~60% of LDV purchases (KKB).","snote":"EV loans exist (launched 2022-2023) but <5,000 total. SSR would reduce EV credit risk.","ev":"Bank Mandiri Annual Report 2023; BRI Annual Report 2023"},
+  {"name":"WRI Indonesia","cat":"Civil Society","inf":2,"sup":5,"inote":"SSR research & advocacy lead. Advisory influence only — builds coalition and evidence base.","snote":"SSR is core Transport Program objective 2023-2025. Full institutional alignment.","ev":"WRI Indonesia Annual Report 2023; WRI SSR Feasibility Study 2022"},
+  {"name":"IESR","cat":"Civil Society","inf":2,"sup":5,"inote":"Independent energy think tank. 180+ media citations 2023. Observer status in Dewan Energi Nasional.","snote":"Most vocal public advocate for mandatory EV standards. Cost-benefit analysis: Rp 850T net benefit 2025-2040.","ev":"IESR Indonesia Energy Transition Outlook 2023; IESR Analisis Biaya-Manfaat SSR 2022"},
+  {"name":"Drive Electric","cat":"Civil Society","inf":2,"sup":5,"inote":"Multi-stakeholder campaign coalition. 30+ partner orgs. 2.5M social impressions 2023.","snote":"Survey (n=2,000): 72% support mandatory EV standards if affordable.","ev":"Drive Electric Indonesia Annual Report 2023; Consumer Survey 2023"}
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+let data = [];
+let activeFilter = "all", hoverIdx = -1, editIdx = -1, myChart = null, dragging = null;
+let BIN_ID = "", API_KEY = "", lastEtag = "", syncTimer = null, lastPushTs = 0;
+
+// ── CONFIG / SETUP ────────────────────────────────────────────
+function submitConfig() {
+  const bin = document.getElementById("cfg-bin").value.trim();
+  const key = document.getElementById("cfg-key").value.trim();
+  if (!bin || !key) { alert("Isi BIN ID dan API KEY dulu ya."); return; }
+  localStorage.setItem("wri_bin_id", bin);
+  localStorage.setItem("wri_api_key", key);
+  BIN_ID = bin; API_KEY = key;
+  document.getElementById("cfg-banner").style.display = "none";
+  initApp();
+}
+
+function checkConfig() {
+  BIN_ID = localStorage.getItem("wri_bin_id") || "";
+  API_KEY = localStorage.getItem("wri_api_key") || "";
+  if (BIN_ID && API_KEY) {
+    document.getElementById("cfg-banner").style.display = "none";
+    initApp();
+  }
+  // else banner stays visible
+}
+
+// ── SYNC STATUS ───────────────────────────────────────────────
+function setSyncStatus(s, msg) {
+  const dot = document.getElementById("syncDot");
+  const lbl = document.getElementById("syncLabel");
+  dot.className = "sync-dot " + s;
+  lbl.textContent = msg || (s==="ok"?"Synced":s==="saving"?"Saving...":"Sync error");
+}
+
+// ── JSONBIN PUSH & PULL ───────────────────────────────────────
+async function pushData() {
+  if (!BIN_ID || !API_KEY) return;
+  setSyncStatus("saving");
+  try {
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+      method: "PUT",
+      headers: {"Content-Type":"application/json","X-Master-Key":API_KEY,"X-Bin-Versioning":"false"},
+      body: JSON.stringify({data, ts: Date.now()})
+    });
+    if (!r.ok) throw new Error(r.status);
+    lastPushTs = Date.now();
+    setSyncStatus("ok", "Saved ✓");
+  } catch(e) {
+    setSyncStatus("err", "Save failed");
+    console.error("Push error:", e);
+  }
+}
+
+async function pullData() {
+  if (!BIN_ID || !API_KEY) return;
+  try {
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+      headers: {"X-Master-Key": API_KEY}
+    });
+    if (!r.ok) return;
+    const etag = r.headers.get("ETag") || "";
+    const j = await r.json();
+    // Don't overwrite if we pushed recently (within 3s)
+    if (Date.now() - lastPushTs < 3000) return;
+    if (etag && etag === lastEtag) return;
+    lastEtag = etag;
+    if (j.record && Array.isArray(j.record.data) && j.record.data.length) {
+      data = j.record.data;
+      buildChart(); render();
+      setSyncStatus("ok", "Synced ✓");
+    }
+  } catch(e) { /* silent */ }
+}
+
+async function initApp() {
+  setSyncStatus("saving", "Loading...");
+  try {
+    // Try to pull existing data from bin
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+      headers: {"X-Master-Key": API_KEY}
+    });
+    if (r.ok) {
+      const j = await r.json();
+      if (j.record && Array.isArray(j.record.data) && j.record.data.length) {
+        data = j.record.data;
+        lastEtag = r.headers.get("ETag") || "";
+        setSyncStatus("ok", "Synced ✓");
+      } else {
+        // Bin is empty — push default data
+        data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        await pushData();
+      }
+    } else {
+      data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      setSyncStatus("err", "Can't reach bin");
+    }
+  } catch(e) {
+    data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    setSyncStatus("err", "Offline mode");
+  }
+  buildFilters(); buildLegend(); buildChart(); render();
+  // Poll for changes every 5s
+  syncTimer = setInterval(pullData, 5000);
+}
+
+// ── CHART ─────────────────────────────────────────────────────
+function buildChart() {
+  const canvas = document.getElementById("myChart");
+  if (myChart) { myChart.destroy(); }
+  const datasets = Object.entries(CATS).map(([ck, cv]) => {
+    const items = data.map((s,i) => ({s,i})).filter(({s}) => catKey(s.cat)===ck);
+    const isActive = activeFilter==="all" || activeFilter===ck;
+    return {
+      label: ck,
+      data: items.map(({s,i}) => ({x:s.sup,y:s.inf,idx:i})),
+      backgroundColor: items.map(() => rgba(cv.c, isActive?0.18:0.04)),
+      borderColor: items.map(() => rgba(cv.c, isActive?0.88:0.15)),
+      pointRadius: items.map(({s}) => 13+(s.inf+s.sup)*0.85),
+      pointHoverRadius: items.map(({s}) => 15+(s.inf+s.sup)*0.85),
+      pointBorderWidth: 1.5,
+    };
+  });
+  myChart = new Chart(canvas, {
+    type: "bubble",
+    data: {datasets},
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:{duration:200},
+      scales: {
+        x: {min:0.3,max:5.7,title:{display:true,text:"<- Low support   |   Level of support for SSR   |   High support ->",font:{size:10,family:"Arial"},color:"#6B7280"},grid:{color:"rgba(27,42,74,0.05)"},ticks:{stepSize:1,font:{size:9,family:"'Courier New'"},color:"#6B7280",callback:v=>[1,2,3,4,5].includes(v)?v:""}},
+        y: {min:0.3,max:5.7,title:{display:true,text:"<- Low influence   |   Influence on promoting SSRs   |   High ->",font:{size:10,family:"Arial"},color:"#6B7280"},grid:{color:"rgba(27,42,74,0.05)"},ticks:{stepSize:1,font:{size:9,family:"'Courier New'"},color:"#6B7280",callback:v=>[1,2,3,4,5].includes(v)?v:""}},
+      },
+      plugins: {legend:{display:false},tooltip:{enabled:false}},
+      onHover: (evt, els) => {
+        if (dragging) return;
+        canvas.style.cursor = "default";
+        const tt = document.getElementById("ttEl");
+        if (!els.length) { tt.style.display="none"; hoverIdx=-1; hlCard(-1); return; }
+        const pt = myChart.data.datasets[els[0].datasetIndex].data[els[0].index];
+        hoverIdx = pt.idx; hlCard(pt.idx);
+        const s = data[pt.idx];
+        const col = CATS[catKey(s.cat)].c;
+        const qc = QCOL[quad(s.inf,s.sup)];
+        tt.innerHTML = `<div class="tt-name">${s.name}</div>
+          <div class="tt-badges">
+            <span class="tt-badge" style="background:${col}">Influence: ${fmt(s.inf)}/5</span>
+            <span class="tt-badge" style="background:${col}">Support: ${fmt(s.sup)}/5</span>
+            <span class="tt-badge" style="background:${qc}">${quad(s.inf,s.sup)}</span>
+          </div>
+          <div class="tt-note"><b style="color:var(--navy)">Influence:</b> ${s.inote||"—"}</div>
+          <div class="tt-note" style="margin-top:4px"><b style="color:var(--navy)">Support:</b> ${s.snote||"—"}</div>`;
+        tt.style.display = "block";
+        const ox = evt.native.clientX+260>window.innerWidth?-270:14;
+        tt.style.left = (evt.native.clientX+ox)+"px";
+        tt.style.top  = (evt.native.clientY-8)+"px";
+      }
+    },
+    plugins: [{
+      id:"ql",
+      beforeDraw(ch) {
+        const{ctx,chartArea:{left,right,top,bottom},scales:{x,y}}=ch;
+        const mx=x.getPixelForValue(3),my=y.getPixelForValue(3);
+        ctx.save();
+        ctx.setLineDash([4,5]); ctx.strokeStyle="rgba(27,42,74,0.18)"; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(mx,top); ctx.lineTo(mx,bottom); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(left,my); ctx.lineTo(right,my); ctx.stroke();
+        ctx.setLineDash([]);
+        [[left+6,top+13,"KEEP SATISFIED","High influence, Low support"],
+         [mx+6,top+13,"ENGAGE CLOSELY","High influence, High support"],
+         [left+6,my+13,"MONITOR","Low influence, Low support"],
+         [mx+6,my+13,"KEEP INFORMED","Low influence, High support"]
+        ].forEach(([lx,ly,t,s]) => {
+          ctx.font="bold 8px Arial,sans-serif"; ctx.fillStyle="rgba(27,42,74,0.18)"; ctx.fillText(t,lx,ly);
+          ctx.font="7px Arial,sans-serif"; ctx.fillStyle="rgba(27,42,74,0.12)"; ctx.fillText(s,lx,ly+11);
+        });
+        ctx.restore();
+      }
+    },{
+      id:"bl",
+      afterDatasetsDraw(ch) {
+        const{ctx}=ch;
+        ch.data.datasets.forEach((ds,di) => {
+          ds.data.forEach((pt,pi) => {
+            const s=data[pt.idx];
+            const meta=ch.getDatasetMeta(di);
+            if(!meta.data[pi]) return;
+            const{x,y}=meta.data[pi];
+            const col=CATS[catKey(s.cat)].c;
+            const isActive=activeFilter==="all"||activeFilter===catKey(s.cat);
+            ctx.save();
+            ctx.globalAlpha=isActive?1:0.25;
+            ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+            ctx.font="bold 8px Arial,sans-serif";
+            ctx.strokeStyle="#fff"; ctx.lineWidth=3;
+            ctx.strokeText(`I:${fmt(s.inf)} S:${fmt(s.sup)}`,x,y-4);
+            ctx.fillStyle=col; ctx.fillText(`I:${fmt(s.inf)} S:${fmt(s.sup)}`,x,y-4);
+            const nm=s.name.length>15?s.name.slice(0,14)+"…":s.name;
+            ctx.font="bold 9px Arial,sans-serif";
+            ctx.strokeStyle="#fff"; ctx.lineWidth=3.5;
+            ctx.strokeText(nm,x,y+8);
+            ctx.fillStyle=col; ctx.fillText(nm,x,y+8);
+            ctx.restore();
+          });
+        });
+      }
+    }]
+  });
+}
+
+// ── DRAG ON CHART ─────────────────────────────────────────────
+(function() {
+  const cv = document.getElementById("myChart");
+  function getNearestPt(cx,cy) {
+    if (!myChart) return null;
+    const rect=cv.getBoundingClientRect();
+    const mx=cx-rect.left, my=cy-rect.top;
+    let best=null, bestD=9999;
+    myChart.data.datasets.forEach((ds,di) => {
+      const meta=myChart.getDatasetMeta(di);
+      ds.data.forEach((pt,pi) => {
+        const el=meta.data[pi]; if(!el) return;
+        const d=Math.hypot(mx-el.x,my-el.y);
+        const pr=(Array.isArray(ds.pointRadius)?ds.pointRadius[pi]:ds.pointRadius)||14;
+        if(d<pr+10&&d<bestD){bestD=d;best={di,pi,idx:pt.idx};}
+      });
+    });
+    return best;
+  }
+  cv.addEventListener("pointerdown", e => {
+    if(e.button!==0) return;
+    const hit=getNearestPt(e.clientX,e.clientY);
+    if(hit){dragging=hit;cv.setPointerCapture(e.pointerId);document.getElementById("ttEl").style.display="none";e.preventDefault();}
+  });
+  cv.addEventListener("pointermove", e => {
+    if(!dragging) return;
+    const rect=cv.getBoundingClientRect();
+    const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    const sup=Math.round(Math.min(5,Math.max(1,myChart.scales.x.getValueForPixel(mx)))*2)/2;
+    const inf=Math.round(Math.min(5,Math.max(1,myChart.scales.y.getValueForPixel(my)))*2)/2;
+    const s=data[dragging.idx];
+    if(s.sup===sup&&s.inf===inf) return;
+    s.sup=sup; s.inf=inf;
+    myChart.data.datasets[dragging.di].data[dragging.pi].x=sup;
+    myChart.data.datasets[dragging.di].data[dragging.pi].y=inf;
+    myChart.update("none");
+    const ivEl=document.getElementById(`iv${dragging.idx}`);
+    const svEl=document.getElementById(`sv${dragging.idx}`);
+    if(ivEl){ivEl.textContent=fmt(inf);ivEl.style.color=SCOL(inf);}
+    if(svEl){svEl.textContent=fmt(sup);svEl.style.color=SCOL(sup);}
+    const card=document.getElementById(`card-${dragging.idx}`);
+    if(card){
+      const ranges=card.querySelectorAll("input[type=range]");
+      if(ranges[0])ranges[0].value=inf; if(ranges[1])ranges[1].value=sup;
+      const scs=card.querySelectorAll(".sc");
+      if(scs[0]){scs[0].textContent=`I:${fmt(inf)}`;scs[0].style.background=SCOL(inf);}
+      if(scs[1]){scs[1].textContent=`S:${fmt(sup)}`;scs[1].style.background=SCOL(sup);}
+      const qcEl=card.querySelector(".qc");
+      if(qcEl){const q=quad(inf,sup);qcEl.textContent=q;qcEl.style.background=QCOL[q];}
+    }
+  });
+  function endDrag(e) {
+    if(!dragging) return;
+    try{cv.releasePointerCapture(e.pointerId);}catch(x){}
+    dragging=null;
+    buildChart(); render(); pushData();
+  }
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", endDrag);
+})();
+
+document.getElementById("myChart").addEventListener("mouseleave", () => {
+  if(dragging) return;
+  document.getElementById("ttEl").style.display="none";
+  hlCard(-1);
+});
+
+// ── FILTERS & LEGEND ──────────────────────────────────────────
+function buildFilters() {
+  const el=document.getElementById("filtersEl");
+  const entries=[["all","All","#1B2A4A"],...Object.entries(CATS).map(([k,v])=>[k,CATLAB[k]||k,v.c])];
+  el.innerHTML=entries.map(([v,l,c])=>`<button class="fb ${activeFilter===v?"on":""}" style="color:${c};border-color:${activeFilter===v?c:"transparent"};background:${activeFilter===v?rgba(c,0.08):"transparent"}" onclick="setF('${v}')">${l}</button>`).join("");
+}
+function setF(v){activeFilter=v;buildFilters();buildChart();render();}
+function buildLegend(){
+  document.getElementById("legendEl").innerHTML=Object.entries(CATS).map(([k,v])=>
+    `<div class="leg" onclick="setF('${k}')"><div class="leg-dot" style="background:${v.c}"></div>${CATLAB[k]||k}</div>`).join("");
+}
+
+// ── LIST RENDER ───────────────────────────────────────────────
+function render() {
+  const q=document.getElementById("searchEl").value.toLowerCase();
+  const vis=data.map((s,i)=>({s,i})).filter(({s})=>!q||s.name.toLowerCase().includes(q)||s.cat.toLowerCase().includes(q)||(s.inote||"").toLowerCase().includes(q)||(s.snote||"").toLowerCase().includes(q));
+  document.getElementById("cntEl").textContent=data.length;
+  document.getElementById("listEl").innerHTML=vis.map(({s,i})=>{
+    const ck=catKey(s.cat); const col=CATS[ck].c;
+    const q2=quad(s.inf,s.sup); const qc=QCOL[q2];
+    return`<div class="sh-card" id="card-${i}">
+      <div class="sh-head" onclick="tog(${i})">
+        <div class="sh-dot" style="background:${col}"></div>
+        <div class="sh-nm">${s.name}</div>
+        <div class="sh-scores">
+          <span class="sc" style="background:${SCOL(s.inf)}">I:${fmt(s.inf)}</span>
+          <span class="sc" style="background:${SCOL(s.sup)}">S:${fmt(s.sup)}</span>
+        </div>
+        <span class="qc" style="background:${qc}">${q2}</span>
+        <span class="chev" id="chv${i}">▾</span>
+      </div>
+      <div class="sh-body" id="bod${i}">
+        <div class="fl"><div class="fl-lbl">Name</div><input type="text" value="${s.name.replace(/"/g,'&quot;')}" onchange="upd(${i},'name',this.value)"></div>
+        <div class="fl"><div class="fl-lbl">Category</div><select onchange="upd(${i},'cat',this.value)">${Object.keys(CATS).map(k=>`<option value="${k}"${s.cat===k?" selected":""}>${k}</option>`).join("")}</select></div>
+        <div class="score-grid">
+          <div class="fl"><div class="fl-lbl">Influence /5</div><div class="sf"><span class="lbl" id="ilbl${i}" style="color:${SCOL(s.inf)}">I</span><input type="range" min="1" max="5" step="0.5" value="${s.inf}" oninput="updScore(${i},'inf',+this.value)"><span class="sv" id="iv${i}" style="color:${SCOL(s.inf)}">${fmt(s.inf)}</span></div></div>
+          <div class="fl"><div class="fl-lbl">Support /5</div><div class="sf"><span class="lbl" id="slbl${i}" style="color:${SCOL(s.sup)}">S</span><input type="range" min="1" max="5" step="0.5" value="${s.sup}" oninput="updScore(${i},'sup',+this.value)"><span class="sv" id="sv${i}" style="color:${SCOL(s.sup)}">${fmt(s.sup)}</span></div></div>
+        </div>
+        <div class="fl"><div class="fl-lbl">Influence Rationale</div><textarea onchange="upd(${i},'inote',this.value)">${(s.inote||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea></div>
+        <div class="fl"><div class="fl-lbl">Support Rationale</div><textarea onchange="upd(${i},'snote',this.value)">${(s.snote||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea></div>
+        <div class="fl"><div class="fl-lbl">Evidence &amp; Sources</div><textarea onchange="upd(${i},'ev',this.value)">${(s.ev||"").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea></div>
+        <div class="card-acts">
+          <button class="btn-dup" onclick="dup(${i})">Duplicate</button>
+          <button class="btn-del" onclick="del(${i})">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function tog(i){document.getElementById(`bod${i}`)?.classList.toggle("op");document.getElementById(`chv${i}`)?.classList.toggle("op");}
+function hlCard(i){
+  document.querySelectorAll(".sh-card").forEach(c=>c.classList.remove("hl"));
+  if(i>=0){const c=document.getElementById(`card-${i}`);if(c){c.classList.add("hl");c.scrollIntoView({behavior:"smooth",block:"nearest"});}}
+}
+
+function updScore(i,f,v) {
+  data[i][f]=v;
+  const s=data[i];
+  const vEl=document.getElementById(f==="inf"?`iv${i}`:`sv${i}`);
+  if(vEl){vEl.textContent=fmt(v);vEl.style.color=SCOL(v);}
+  const lbEl=document.getElementById(f==="inf"?`ilbl${i}`:`slbl${i}`);
+  if(lbEl)lbEl.style.color=SCOL(v);
+  const card=document.getElementById(`card-${i}`);
+  if(card){
+    const scs=card.querySelectorAll(".sc");
+    if(scs[0]){scs[0].textContent=`I:${fmt(s.inf)}`;scs[0].style.background=SCOL(s.inf);}
+    if(scs[1]){scs[1].textContent=`S:${fmt(s.sup)}`;scs[1].style.background=SCOL(s.sup);}
+    const qcEl=card.querySelector(".qc");
+    if(qcEl){const q=quad(s.inf,s.sup);qcEl.textContent=q;qcEl.style.background=QCOL[q];}
+  }
+  buildChart();
+  // Debounced push
+  clearTimeout(updScore._t);
+  updScore._t = setTimeout(pushData, 1200);
+}
+
+function upd(i,f,v){data[i][f]=v;buildChart();render();pushData();}
+function del(i){if(confirm(`Delete "${data[i].name}"?`)){data.splice(i,1);buildChart();render();pushData();}}
+function dup(i){data.splice(i+1,0,{...data[i],name:data[i].name+" (copy)"});buildChart();render();pushData();}
+
+// ── ADD MODAL ─────────────────────────────────────────────────
+function prevModal(){
+  const iv=+document.getElementById("m-inf").value;
+  const sv=+document.getElementById("m-sup").value;
+  document.getElementById("m-inf-v").textContent=fmt(iv);
+  document.getElementById("m-sup-v").textContent=fmt(sv);
+  const q=quad(iv,sv);
+  const qEl=document.getElementById("qprev");
+  qEl.textContent=q; qEl.style.background=QCOL[q];
+}
+function openAdd(){
+  editIdx=-1;
+  document.getElementById("modalTitleEl").textContent="Add Stakeholder";
+  document.getElementById("modalOkBtn").textContent="Add Stakeholder";
+  ["m-name","m-inote","m-snote","m-ev"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("m-cat").value="Government";
+  document.getElementById("m-inf").value=3;
+  document.getElementById("m-sup").value=3;
+  prevModal();
+  document.getElementById("addOverlay").classList.add("op");
+  document.getElementById("m-name").focus();
+}
+function closeAdd(){document.getElementById("addOverlay").classList.remove("op");}
+function confirmAdd(){
+  const name=document.getElementById("m-name").value.trim();
+  if(!name){alert("Please enter a name.");return;}
+  const entry={name,cat:document.getElementById("m-cat").value,inf:+document.getElementById("m-inf").value,sup:+document.getElementById("m-sup").value,inote:document.getElementById("m-inote").value,snote:document.getElementById("m-snote").value,ev:document.getElementById("m-ev").value};
+  if(editIdx>=0){data[editIdx]=entry;}else{data.push(entry);}
+  closeAdd(); buildChart(); render(); pushData();
+}
+
+// ── EXPORT / IMPORT ───────────────────────────────────────────
+function openExport(){document.getElementById("exportBox").value=JSON.stringify(data,null,2);document.getElementById("exportOverlay").classList.add("op");}
+function closeExport(){document.getElementById("exportOverlay").classList.remove("op");}
+function copyJSON(){
+  navigator.clipboard.writeText(document.getElementById("exportBox").value).then(()=>{alert("Copied!");}).catch(()=>{document.getElementById("exportBox").select();document.execCommand("copy");alert("Copied!");});
+}
+function doImport(){
+  const j=prompt("Paste your exported JSON here:");
+  if(!j)return;
+  try{const p=JSON.parse(j);if(!Array.isArray(p))throw new Error("Must be a JSON array");data=p;buildChart();render();pushData();alert(`Imported ${data.length} stakeholders.`);}
+  catch(e){alert("Invalid JSON: "+e.message);}
+}
+
+// ── CLOSE OVERLAYS ────────────────────────────────────────────
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("op");}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("op"));});
+
+// ── BOOT ─────────────────────────────────────────────────────
+checkConfig();
+</script>
+</body>
+</html>
